@@ -6,17 +6,17 @@ import { usePathname, useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
   LayoutDashboard, Calculator, Route as RouteIcon, Users, Building2, Truck, UserSquare2,
-  Receipt, Map, SlidersHorizontal, Shield, LogOut, Container, Menu, X,
+  Receipt, Map, SlidersHorizontal, Shield, LogOut, Container, Menu, X, Send, Banknote,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ROLE_LABEL, type Role } from "@/lib/types";
+import Logo from "@/components/Logo";
 
 type Me = { id: string; role: Role; name: string; email: string };
 const MeCtx = createContext<Me | null>(null);
 export const useMe = () => useContext(MeCtx)!;
 
 type NavItem = { href: string; label: string; icon: any; roles: Role[] };
-const ALL: Role[] = ["owner", "operational", "marketing", "driver"];
 const STAFF: Role[] = ["owner", "operational", "marketing"];
 const OPS: Role[] = ["owner", "operational"];
 
@@ -24,9 +24,11 @@ const NAV: { title: string; items: NavItem[] }[] = [
   {
     title: "Operasional",
     items: [
-      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: ALL },
+      { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, roles: STAFF },
       { href: "/kalkulator", label: "Kalkulator & Trip Baru", icon: Calculator, roles: STAFF },
-      { href: "/trips", label: "Daftar Trip", icon: RouteIcon, roles: ALL },
+      { href: "/trips", label: "Daftar Trip", icon: RouteIcon, roles: STAFF },
+      { href: "/dispatch", label: "Dispatch", icon: Send, roles: OPS },
+      { href: "/uang-jalan", label: "Uang Jalan", icon: Banknote, roles: OPS },
     ],
   },
   {
@@ -65,9 +67,14 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         return;
       }
       const { data: p } = await supabase.from("profiles").select("*").eq("id", data.user.id).maybeSingle();
+      const role = (p?.role as Role) ?? "driver";
+      if (role === "driver") {
+        router.replace("/driver"); // driver memakai aplikasi mobile sendiri
+        return;
+      }
       setMe({
         id: data.user.id,
-        role: (p?.role as Role) ?? "driver",
+        role,
         name: p?.full_name || data.user.email || "User",
         email: data.user.email || "",
       });
@@ -90,14 +97,9 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
 
   const sidebar = (
     <aside className="flex h-full w-64 flex-col bg-ink text-white">
-      <div className="flex items-center gap-3 px-5 py-5">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand">
-          <Truck className="h-5 w-5 text-white" />
-        </div>
-        <div className="leading-tight">
-          <div className="text-sm font-bold">Ada Jalan Saudara</div>
-          <div className="text-[11px] text-mist-300">Transport Management</div>
-        </div>
+      <div className="border-b border-ink-700 px-5 py-5">
+        <Logo className="h-9" />
+        <div className="mt-2 text-[11px] font-medium uppercase tracking-wider text-mist-500">Transport Management System</div>
       </div>
       <nav className="flex-1 overflow-y-auto px-3 pb-4">
         {NAV.map((g) => {
@@ -154,11 +156,11 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
         )}
 
         <div className="min-w-0 flex-1">
-          <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-mist-200 bg-white px-4 py-3 lg:hidden">
-            <button onClick={() => setOpen(!open)} aria-label="Menu">
+          <header className="sticky top-0 z-30 flex items-center gap-3 bg-ink px-4 py-3 lg:hidden">
+            <button onClick={() => setOpen(!open)} aria-label="Menu" className="text-white">
               {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
-            <span className="text-sm font-bold">Ada Jalan Saudara</span>
+            <Logo className="h-7" />
           </header>
           <main className="mx-auto max-w-7xl p-4 lg:p-8">{children}</main>
         </div>

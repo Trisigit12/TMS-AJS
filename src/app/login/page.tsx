@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { Truck } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import Logo from "@/components/Logo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -17,41 +17,45 @@ export default function LoginPage() {
     setLoading(true);
     setError("");
     const supabase = createClient();
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    if (error) {
+    const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+    if (error || !data.user) {
       setError("Email atau password salah.");
       setLoading(false);
       return;
     }
-    router.replace("/dashboard");
+    const { data: p } = await supabase.from("profiles").select("role").eq("id", data.user.id).maybeSingle();
+    router.replace(p?.role === "driver" ? "/driver" : "/dashboard");
     router.refresh();
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-ink px-4">
-      <div className="w-full max-w-sm">
-        <div className="mb-8 text-center">
-          <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand">
-            <Truck className="h-7 w-7 text-white" />
-          </div>
-          <h1 className="text-2xl font-bold text-white">Ada Jalan Saudara</h1>
-          <p className="mt-1 text-sm text-mist-300">Transport Management System</p>
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-ink px-4">
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(249,115,22,0.20),transparent_55%)]" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1 bg-gradient-to-r from-transparent via-brand to-transparent opacity-70" />
+      <div className="relative w-full max-w-sm">
+        <div className="mb-10 text-center">
+          <Logo className="mx-auto h-16 sm:h-20 drop-shadow-[0_8px_30px_rgba(249,115,22,0.25)]" />
+          <p className="mt-5 text-xs font-medium uppercase tracking-[0.25em] text-mist-500">Transport Management System</p>
         </div>
-        <form onSubmit={onSubmit} className="space-y-4 rounded-2xl bg-white p-6 shadow-xl">
+        <form onSubmit={onSubmit} className="space-y-4 rounded-2xl bg-white p-7 shadow-2xl ring-1 ring-white/10">
+          <div>
+            <h1 className="text-lg font-bold">Masuk ke akun Anda</h1>
+            <p className="mt-0.5 text-sm text-mist-500">Gunakan email dan password yang diberikan Owner.</p>
+          </div>
           <div>
             <label className="label">Email</label>
-            <input className="input" type="email" required value={email} onChange={(e) => setEmail(e.target.value)} />
+            <input className="input" type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} />
           </div>
           <div>
             <label className="label">Password</label>
-            <input className="input" type="password" required value={password} onChange={(e) => setPassword(e.target.value)} />
+            <input className="input" type="password" required autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
           {error && <p className="text-sm text-red-600">{error}</p>}
-          <button className="btn-primary w-full" disabled={loading}>
+          <button className="btn-primary w-full py-2.5" disabled={loading}>
             {loading ? "Masuk..." : "Masuk"}
           </button>
         </form>
-        <p className="mt-6 text-center text-xs text-mist-500">Akun dibuat oleh Owner. Hubungi admin jika belum punya akses.</p>
+        <p className="mt-6 text-center text-xs text-mist-500">&copy; PT Ada Jalan Saudara</p>
       </div>
     </main>
   );

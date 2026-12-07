@@ -66,6 +66,28 @@ margin        = harga jual - total biaya
 | Fase | Isi |
 |---|---|
 | 1 (selesai) | Fondasi, master data, kalkulator, trip, margin |
-| 2 | Multidrop detail per titik, dispatch, driver app (PWA), POD foto, pencairan uang jalan |
+| 2 (kode selesai, menunggu uji) | Multidrop detail per titik, dispatch, driver app (PWA), POD foto, pencairan uang jalan |
 | 3 | Proforma invoice, approve customer lewat link, invoice otomatis, AR/AP vendor, P&L, payroll bulanan |
 | 4 | Rekap aktual vs estimasi, GPS tracking, notifikasi WhatsApp, routing API, dashboard Owner, audit log |
+
+## Update ke Fase 2
+
+1. Jalankan `supabase/003_phase2.sql` di Supabase SQL Editor (sekali, aman diulang). Ini membuat tabel titik drop, foto, uang jalan, bucket foto `pod`, dan menutup kebocoran akses driver dari Fase 1.
+2. Deploy kode (push ke GitHub, Vercel otomatis build). Tidak ada environment variable baru.
+3. Tautkan akun driver:
+   - Buat user driver di Supabase > Authentication > Users > Add user (Auto Confirm).
+   - Di aplikasi: Pengguna & Role, ubah role-nya menjadi Driver.
+   - Master Data > Driver, edit driver tersebut, pilih akunnya di kolom Akun Login.
+4. Driver buka alamat aplikasi di HP, login, lalu pilih Pasang aplikasi (Android) atau Bagikan > Tambah ke Layar Utama (iPhone).
+
+## Alur kerja harian
+
+Kalkulator (buat trip + titik drop) > Dispatch (tugaskan unit dan driver) > Detail trip (ajukan uang jalan) >
+Owner setujui > Operational cairkan > Driver terima, mulai, kirim per titik dengan foto POD > Driver selesaikan trip >
+Settlement uang jalan di halaman Uang Jalan.
+
+## Dokumentasi pengembangan
+
+- `docs/ROADMAP.md`: roadmap 4 fase (terkunci)
+- `docs/CHANGELOG.md`: catatan setiap pekerjaan
+- `docs/BACKLOG.md`: daftar upgrade ke depan, tidak mengganggu roadmap

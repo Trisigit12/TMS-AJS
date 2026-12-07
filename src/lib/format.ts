@@ -23,3 +23,10 @@ export function dateID(d: string | null | undefined): string {
   if (Number.isNaN(x.getTime())) return d;
   return x.toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
 }
+
+export function dateTimeID(d: string | null | undefined): string {
+  if (!d) return "-";
+  const x = new Date(d);
+  if (Number.isNaN(x.getTime())) return d;
+  return x.toLocaleString("id-ID", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}

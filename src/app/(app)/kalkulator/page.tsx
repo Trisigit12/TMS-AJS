@@ -33,6 +33,15 @@ export default function KalkulatorPage() {
   });
   const set = (k: string, v: any) => setF((p) => ({ ...p, [k]: v }));
 
+  // titik drop (opsional diisi sekarang, bisa dilengkapi di detail trip)
+  const [stops, setStops] = useState<{ name: string; address: string }[]>([]);
+  const dropCount = Math.min(30, Math.max(1, Math.floor(Number(f.drops) || 1)));
+  useEffect(() => {
+    setStops((prev) => Array.from({ length: dropCount }, (_, i) => prev[i] ?? { name: "", address: "" }));
+  }, [dropCount]);
+  const setStop = (i: number, k: "name" | "address", v: string) =>
+    setStops((prev) => prev.map((s, idx) => (idx === i ? { ...s, [k]: v } : s)));
+
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
 
@@ -98,7 +107,21 @@ export default function KalkulatorPage() {
     if (!res || !fleet || !route) return;
     setSaving(true);
     setSaveError("");
-    const { error } = await supabase.from("trips").insert({
+    // input mentah disimpan agar trip bisa dihitung ulang di masa depan
+    const calcInput = {
+      fleet: {
+        name: fleet.name, fuel_type: fleet.fuel_type,
+        km_per_liter: Number(fleet.km_per_liter), maintenance_per_km: Number(fleet.maintenance_per_km),
+      },
+      distanceKm: Number(route.distance_km), tollOneWay, roundTrip: f.round_trip,
+      drops: Number(f.drops) || 1, extraKm: Number(f.extra_km) || 0,
+      daysOverride: f.days ? Number(f.days) : null,
+      rentalDaily, driverMonthlySalary: salary, otherCost: Number(f.other) || 0,
+      sellingPrice: f.price ? Number(f.price) : null,
+      customer: customer ? { ppn: !!customer.ppn, pph23: !!customer.pph23 } : null,
+      settings,
+    };
+    const { data: created, error } = await supabase.from("trips").insert({
       trip_date: f.trip_date,
       status: f.vehicle_id && f.driver_id ? "assigned" : "draft",
       customer_id: f.customer_id || null, route_id: route.id, fleet_type_id: fleet.id,
@@ -109,14 +132,23 @@ export default function KalkulatorPage() {
       other_cost: res.other, total_cost: res.totalCost, selling_price: res.sellingPrice,
       margin: res.margin, margin_pct: Number(res.marginPct.toFixed(2)),
       ppn_amount: res.ppnAmount, pph23_amount: res.pph23Amount,
-      calc: res, notes: f.notes || null,
-    });
-    setSaving(false);
-    if (error) {
-      setSaveError(error.message);
+      calc: res, calc_input: calcInput, notes: f.notes || null,
+    }).select("id").single();
+    if (error || !created) {
+      setSaving(false);
+      setSaveError(error?.message ?? "Gagal menyimpan trip.");
       return;
     }
-    router.push("/trips");
+    const filled = stops
+      .map((s, i) => ({ ...s, seq: i + 1 }))
+      .filter((s) => s.name.trim())
+      .map((s) => ({ trip_id: created.id, seq: s.seq, name: s.name.trim(), address: s.address.trim() || null }));
+    if (filled.length) {
+      const { error: e2 } = await supabase.from("trip_stops").insert(filled);
+      if (e2) alert(`Trip tersimpan, tetapi titik drop gagal disimpan: ${e2.message}. Tambahkan ulang di halaman detail trip.`);
+    }
+    setSaving(false);
+    router.push(`/trips/${created.id}`);
   }
 
   if (!allowed) return <div className="card p-6 text-sm text-mist-500">Anda tidak punya akses ke halaman ini.</div>;
@@ -205,6 +237,24 @@ export default function KalkulatorPage() {
             <div>
               <label className="label">Harga Jual (Rp)</label>
               <input className="input" type="number" min={0} value={f.price} placeholder={res ? `saran ${res.suggestedPrice}` : "otomatis"} onChange={(e) => set("price", e.target.value)} />
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-mist-200 p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <div className="text-sm font-bold">Titik Drop ({dropCount})</div>
+              <div className="text-xs text-mist-500">Opsional sekarang, bisa dilengkapi di detail trip. Urutan = urutan kunjungan.</div>
+            </div>
+            <div className="space-y-2">
+              {stops.map((s, i) => (
+                <div key={i} className="grid gap-2 sm:grid-cols-5">
+                  <div className="flex items-center gap-2 sm:col-span-2">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-ink text-xs font-bold text-brand">{i + 1}</span>
+                    <input className="input" placeholder="Nama titik / penerima" value={s.name} onChange={(e) => setStop(i, "name", e.target.value)} />
+                  </div>
+                  <input className="input sm:col-span-3" placeholder="Alamat" value={s.address} onChange={(e) => setStop(i, "address", e.target.value)} />
+                </div>
+              ))}
             </div>
           </div>
 
