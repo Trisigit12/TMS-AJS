@@ -6,11 +6,12 @@ import { usePathname, useRouter } from "next/navigation";
 import clsx from "clsx";
 import {
   LayoutDashboard, Calculator, Route as RouteIcon, Users, Building2, Truck, UserSquare2,
-  Receipt, Map, SlidersHorizontal, Shield, LogOut, Container, Menu, X, Send, Banknote,
+  Receipt, Map, SlidersHorizontal, Shield, LogOut, Container, Menu, X, Send, Banknote, FileText, FileCheck2, Landmark,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { ROLE_LABEL, type Role } from "@/lib/types";
 import Logo from "@/components/Logo";
+import ChatDock from "@/components/chat/ChatDock";
 
 type Me = { id: string; role: Role; name: string; email: string };
 const MeCtx = createContext<Me | null>(null);
@@ -32,6 +33,13 @@ const NAV: { title: string; items: NavItem[] }[] = [
     ],
   },
   {
+    title: "Keuangan",
+    items: [
+      { href: "/proforma", label: "Proforma Invoice", icon: FileText, roles: STAFF },
+      { href: "/invoice", label: "Invoice", icon: FileCheck2, roles: STAFF },
+    ],
+  },
+  {
     title: "Master Data",
     items: [
       { href: "/master/customers", label: "Customer", icon: Users, roles: STAFF },
@@ -47,6 +55,7 @@ const NAV: { title: string; items: NavItem[] }[] = [
     title: "Pengaturan",
     items: [
       { href: "/master/settings", label: "Parameter Biaya", icon: SlidersHorizontal, roles: STAFF },
+      { href: "/perusahaan", label: "Profil Perusahaan", icon: Landmark, roles: STAFF },
       { href: "/master/users", label: "Pengguna & Role", icon: Shield, roles: ["owner"] },
     ],
   },
@@ -164,6 +173,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           </header>
           <main className="mx-auto max-w-7xl p-4 lg:p-8">{children}</main>
         </div>
+        <ChatDock meId={me.id} />
       </div>
     </MeCtx.Provider>
   );

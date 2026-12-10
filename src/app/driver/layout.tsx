@@ -7,11 +7,17 @@ import { createClient } from "@/lib/supabase/client";
 import { clearCache } from "@/lib/driver";
 import Logo from "@/components/Logo";
 import InstallPrompt from "@/components/InstallPrompt";
+import ChatDock from "@/components/chat/ChatDock";
 
 export default function DriverLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [online, setOnline] = useState(true);
+  const [uid, setUid] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => setUid(data.user?.id ?? null));
+  }, [supabase]);
 
   useEffect(() => {
     setOnline(navigator.onLine);
@@ -52,6 +58,7 @@ export default function DriverLayout({ children }: { children: React.ReactNode }
         <InstallPrompt />
         {children}
       </main>
+      {uid && <ChatDock meId={uid} />}
     </div>
   );
 }

@@ -4,6 +4,11 @@ import { NextResponse, type NextRequest } from "next/server";
 type CookieToSet = { name: string; value: string; options: CookieOptions };
 
 export async function updateSession(request: NextRequest) {
+  // Halaman publik customer (approve proforma): tanpa login, token rahasia ada di URL.
+  // Dicek paling awal supaya tidak ada panggilan auth sama sekali.
+  const path = request.nextUrl.pathname;
+  if (path.startsWith("/p/")) return NextResponse.next({ request });
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -29,7 +34,7 @@ export async function updateSession(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
-  const isLogin = request.nextUrl.pathname.startsWith("/login");
+  const isLogin = path.startsWith("/login");
 
   if (!user && !isLogin) {
     const url = request.nextUrl.clone();
